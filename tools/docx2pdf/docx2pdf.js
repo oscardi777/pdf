@@ -15,7 +15,7 @@
   const EXTENSION = /\.docx$/i;
   const TIPO_MIME =
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-  const ESCALA = 2; // supermuestreo: texto e imágenes más nítidos al rasterizar
+  const ESCALA = 3; // supermuestreo: texto e imágenes más nítidos al rasterizar
 
   const $ = (id) => document.getElementById(id);
   const inputDocx = $("inputDocx");
@@ -96,6 +96,19 @@
     seleccionarArchivo(e.dataTransfer.files[0]);
   });
 
+  // Reemplaza "Times New Roman" (fallback que mete docx-preview cuando el estilo
+  // base no declara fuente) por Arial en los elementos del documento renderizado.
+  // Respeta cualquier otra fuente declarada explícitamente en el .docx.
+  function aplicarFuenteFallback() {
+    const nodos = previa.querySelectorAll("section.docx, section.docx *");
+    nodos.forEach((n) => {
+      const ff = (n.style && n.style.fontFamily) || "";
+      if (!ff || /times new roman/i.test(ff) || /serif/i.test(ff)) {
+        n.style.fontFamily = 'Arial, "Helvetica Neue", Helvetica, sans-serif';
+      }
+    });
+  }
+
   // --- Conversión ---
   btnConvertir.addEventListener("click", convertir);
 
@@ -140,11 +153,21 @@
         breakPages: true,
         useBase64URL: true,
         experimental: true,
+        // Word usa Calibri/Arial por defecto; docx-preview, si el estilo base no
+        // declara fuente, cae a "Times New Roman". Eso cambia el ancho de cada
+        // carácter y, con ello, los saltos de línea respecto al original.
+        // Forzamos una sans-serif estándar como fuente por defecto.
+        defaultFont: { family: "Arial", size: 22 },
       });
 
       // Esperamos a que fuentes e imágenes embebidas estén listas.
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
       await esperar(300);
+
+      // Red de seguridad: si algún elemento del documento quedó sin fuente
+      // explícita y heredó la serif por defecto, lo forzamos a Arial. No tocamos
+      // los que sí declaran su propia fuente en el .docx.
+      aplicarFuenteFallback();
 
       const paginas = obtenerPaginas();
       if (!paginas.length) {
