@@ -1,11 +1,18 @@
 // Conversión de documentos de Word (.docx) a PDF, 100% en el navegador.
-//   - Mammoth convierte el .docx a HTML (texto, encabezados, listas, imágenes),
-//   - html2pdf renderiza ese HTML y lo exporta como PDF.
-// No hace falta instalar nada: ambas librerías se cargan por CDN como globales.
+//
+// A diferencia de una conversión por texto (que pierde el formato), aquí:
+//   - docx-preview renderiza el .docx conservando fuente, tamaños, márgenes,
+//     justificación y el tamaño original de las imágenes (p. ej. la firma),
+//   - cada página renderizada se captura a imagen con html2canvas,
+//   - y se compone el PDF con jsPDF usando el tamaño físico real de la página.
+// En la práctica es "fotografiar" el documento ya maquetado y meterlo en PDF.
+//
+// No hace falta instalar nada: las librerías se cargan por CDN como globales.
 
-// mammoth y html2pdf se exponen como globales desde los <script> del HTML.
-const mammoth = window.mammoth;
-const html2pdf = window.html2pdf;
+// Globales expuestos por los <script> del HTML.
+const docx = window.docx;
+const html2canvas = window.html2canvas;
+const { jsPDF } = window.jspdf;
 
 const inputDocx = document.getElementById("inputDocx");
 const dropzone = document.getElementById("dropzone");
@@ -14,15 +21,22 @@ const btnConvertir = document.getElementById("btnConvertir");
 const estado = document.getElementById("estado");
 const progreso = document.getElementById("progreso");
 const descarga = document.getElementById("descarga");
+const render = document.getElementById("render");
 
 const EXTENSION = /\.docx$/i;
 const TIPO_MIME =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+// Factor de supermuestreo: más nitidez en texto e imágenes al rasterizar.
+const ESCALA = 2;
 
 let archivoDocx = null;
 
 function mostrarEstado(texto) {
   estado.textContent = texto;
+}
+
+function esperar(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function esDocx(file) {
@@ -64,28 +78,13 @@ dropzone.addEventListener("drop", (e) => {
 // --- Conversión ---
 btnConvertir.addEventListener("click", convertir);
 
-// Envuelve el HTML de Mammoth con estilos básicos pensados para impresión,
-// de modo que el PDF resultante sea legible sobre fondo blanco.
-function construirDocumento(html) {
-  const cont = document.createElement("div");
-  cont.style.cssText = [
-    "width: 794px", // ~ A4 a 96 DPI
-    "padding: 48px",
-    "background: #ffffff",
-    "color: #111111",
-    "font-family: 'Segoe UI', Calibri, Arial, sans-serif",
-    "font-size: 12pt",
-    "line-height: 1.5",
-  ].join(";");
-  cont.innerHTML = html;
-
-  // Que las imágenes no se desborden del ancho de página.
-  cont.querySelectorAll("img").forEach((img) => {
-    img.style.maxWidth = "100%";
-    img.style.height = "auto";
-  });
-
-  return cont;
+// docx-preview genera una <section> por página, ya con el tamaño físico
+// (A4, Carta...) y los márgenes definidos en el .docx. Devolvemos esas páginas.
+function obtenerPaginas() {
+  const paginas = render.querySelectorAll(".docx-wrapper > section.docx");
+  return paginas.length
+    ? Array.from(paginas)
+    : Array.from(render.children).filter((n) => n.nodeType === 1);
 }
 
 async function convertir() {
@@ -100,39 +99,70 @@ async function convertir() {
   try {
     const buffer = await archivoDocx.arrayBuffer();
 
-    mostrarEstado("Convirtiendo contenido...");
-    progreso.value = 40;
-    const resultado = await mammoth.convertToHtml({ arrayBuffer: buffer });
+    mostrarEstado("Renderizando con el formato original...");
+    progreso.value = 35;
 
-    if (!resultado.value || !resultado.value.trim()) {
+    // Limpiamos un render anterior y dibujamos el documento conservando estilos.
+    render.innerHTML = "";
+    await docx.renderAsync(buffer, render, null, {
+      className: "docx",
+      inWrapper: true,
+      ignoreWidth: false,
+      ignoreHeight: false,
+      ignoreFonts: false,
+      breakPages: true,
+      useBase64URL: true,
+    });
+
+    // Esperamos a que fuentes e imágenes embebidas terminen de cargar.
+    await document.fonts.ready;
+    await esperar(200);
+
+    const paginas = obtenerPaginas();
+    if (!paginas.length) {
       mostrarEstado("⚠️ El documento no tiene contenido convertible.");
       return;
     }
 
-    const documento = construirDocumento(resultado.value);
-
     mostrarEstado("Generando PDF...");
-    progreso.value = 70;
+    progreso.value = 60;
 
-    const nombreBase = archivoDocx.name.replace(EXTENSION, "");
-    const opciones = {
-      margin: 0,
-      filename: `${nombreBase}.pdf`,
-      image: { type: "jpeg", quality: 0.95 },
-      html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
-      jsPDF: { unit: "pt", format: "a4", orientation: "portrait" },
-      pagebreak: { mode: ["avoid-all", "css", "legacy"] },
-    };
+    // Tamaño físico real de la página, en píxeles CSS.
+    const rect = paginas[0].getBoundingClientRect();
+    const anchoPt = (rect.width * 72) / 96; // px (96 DPI) -> puntos PDF
+    const altoPt = (rect.height * 72) / 96;
+    const orientacion = anchoPt > altoPt ? "landscape" : "portrait";
 
-    // Obtenemos el PDF como Blob para ofrecer un enlace de descarga propio,
-    // en coherencia con el resto de utilidades del sitio.
-    const blob = await html2pdf().set(opciones).from(documento).outputPdf("blob");
+    const pdf = new jsPDF({
+      unit: "pt",
+      format: [anchoPt, altoPt],
+      orientation,
+      compress: true,
+    });
+
+    for (let i = 0; i < paginas.length; i++) {
+      const canvas = await html2canvas(paginas[i], {
+        scale: ESCALA,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+      });
+      const imgData = canvas.toDataURL("image/jpeg", 0.98);
+
+      if (i > 0) pdf.addPage([anchoPt, altoPt], orientacion);
+      pdf.addImage(imgData, "JPEG", 0, 0, anchoPt, altoPt);
+
+      progreso.value = 60 + Math.round(((i + 1) / paginas.length) * 35);
+    }
+
+    const blob = pdf.output("blob");
     const url = URL.createObjectURL(blob);
+    const nombreBase = archivoDocx.name.replace(EXTENSION, "");
 
     descarga.href = url;
     descarga.download = `${nombreBase}.pdf`;
     descarga.hidden = false;
 
+    render.innerHTML = "";
     progreso.value = 100;
     mostrarEstado("✅ Conversión completada.");
   } catch (err) {

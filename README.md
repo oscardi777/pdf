@@ -26,8 +26,13 @@ Las herramientas usan dos librerías cargadas por CDN (sin instalación):
 
 La utilidad **Word a PDF** usa además:
 
-- **[Mammoth.js](https://github.com/mwilliamson/mammoth.js)** para convertir el `.docx` a HTML.
-- **[html2pdf.js](https://github.com/eKoopmans/html2pdf.js)** para exportar ese HTML a PDF.
+- **[docx-preview](https://github.com/VolodymyrBaydalka/docxjs)** para renderizar el
+  `.docx` conservando el formato original (fuente, tamaños, márgenes, imágenes).
+- **[html2canvas](https://html2canvas.hertzen.com/)** para rasterizar cada página.
+- **[jsPDF](https://github.com/parallax/jsPDF)** para componer el PDF final.
+
+> El resultado reproduce el maquetado del documento tal como se ve en Word, en
+> lugar de reinterpretar solo el texto.
 
 ## Estructura del proyecto
 

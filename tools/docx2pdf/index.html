@@ -13,8 +13,8 @@
     <header class="hero">
       <h1>📝 Word (.docx) a PDF</h1>
       <p class="intro">
-        Convierte documentos de Word (.docx) a PDF directamente en tu navegador.
-        El archivo nunca se sube a ningún servidor.
+        Convierte documentos de Word (.docx) a PDF directamente en tu navegador,
+        conservando el formato original. El archivo nunca se sube a ningún servidor.
       </p>
     </header>
 
@@ -40,11 +40,25 @@
     </section>
   </main>
 
+  <!--
+    Contenedor donde docx-preview renderiza el documento con su formato real
+    (fuente, tamaños, márgenes, tamaño de imágenes). Se mantiene fuera de la
+    vista pero renderizado, porque html2pdf necesita medir el contenido.
+  -->
+  <div
+    id="render"
+    style="position: absolute; left: -10000px; top: 0; background: #ffffff;"
+  ></div>
+
   <!-- Librerías por CDN: no requieren instalación -->
-  <!-- Mammoth: convierte .docx a HTML -->
-  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
-  <!-- html2pdf: convierte el HTML resultante a PDF -->
-  <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js"></script>
-  <script src="docx2pdf.js" type="module"></script>
+  <!-- JSZip: dependencia de docx-preview para leer el .docx (es un zip) -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <!-- docx-preview: renderiza el .docx a HTML conservando el formato -->
+  <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.4.1/dist/docx-preview.min.js"></script>
+  <!-- html2canvas: rasteriza cada página renderizada -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <!-- jsPDF: compone el PDF final con el tamaño físico real de las páginas -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="docx2pdf.js"></script>
 </body>
 </html>
