@@ -159,14 +159,10 @@
       const rect = paginas[0].getBoundingClientRect();
       const anchoPt = (rect.width * 72) / 96;
       const altoPt = (rect.height * 72) / 96;
-      const orientacion = anchoPt > altoPt ? "landscape" : "portrait";
+      // jsPDF espera la orientación como "p" / "l" (no "portrait"/"landscape").
+      const orientacion = anchoPt > altoPt ? "l" : "p";
 
-      const pdf = new jsPDF({
-        unit: "pt",
-        format: [anchoPt, altoPt],
-        orientation,
-        compress: true,
-      });
+      const pdf = new jsPDF(orientacion, "pt", [anchoPt, altoPt], true);
 
       for (let i = 0; i < paginas.length; i++) {
         const canvas = await html2canvas(paginas[i], {
