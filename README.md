@@ -12,6 +12,7 @@ El sitio es 100% estático (HTML, CSS y JavaScript), pensado para publicarse en
 | Herramienta | Descripción |
 |-------------|-------------|
 | 🌓 **Escala de grises** | Convierte un PDF a escala de grises con el DPI que elijas. |
+| 📝 **Word a PDF** | Convierte documentos de Word (`.docx`) a PDF. |
 
 > Más utilidades (unir, dividir, comprimir, rotar...) están planeadas. Cada una
 > vive en su propia carpeta dentro de `tools/`.
@@ -23,6 +24,11 @@ Las herramientas usan dos librerías cargadas por CDN (sin instalación):
 - **[PDF.js](https://mozilla.github.io/pdf.js/)** para leer y renderizar páginas.
 - **[pdf-lib](https://pdf-lib.js.org/)** para construir el PDF resultante.
 
+La utilidad **Word a PDF** usa además:
+
+- **[Mammoth.js](https://github.com/mwilliamson/mammoth.js)** para convertir el `.docx` a HTML.
+- **[html2pdf.js](https://github.com/eKoopmans/html2pdf.js)** para exportar ese HTML a PDF.
+
 ## Estructura del proyecto
 
 ```
@@ -30,9 +36,12 @@ Las herramientas usan dos librerías cargadas por CDN (sin instalación):
 ├── index.html              # Hub con las tarjetas de cada utilidad
 ├── styles.css              # Estilos compartidos por todo el sitio
 ├── tools/
-│   └── grayscale/          # Utilidad: PDF a escala de grises
+│   ├── grayscale/          # Utilidad: PDF a escala de grises
+│   │   ├── index.html
+│   │   └── grayscale.js
+│   └── docx2pdf/           # Utilidad: Word (.docx) a PDF
 │       ├── index.html
-│       └── grayscale.js
+│       └── docx2pdf.js
 ├── .nojekyll               # Evita el procesado Jekyll en GitHub Pages
 ├── .gitignore
 └── README.md

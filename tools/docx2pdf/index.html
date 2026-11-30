@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Word (.docx) a PDF · Utilidades PDF</title>
+  <link rel="stylesheet" href="../../styles.css" />
+</head>
+<body>
+  <main class="contenedor">
+    <a class="volver" href="../../index.html">← Volver a utilidades</a>
+
+    <header class="hero">
+      <h1>📝 Word (.docx) a PDF</h1>
+      <p class="intro">
+        Convierte documentos de Word (.docx) a PDF directamente en tu navegador.
+        El archivo nunca se sube a ningún servidor.
+      </p>
+    </header>
+
+    <section class="caja">
+      <label class="dropzone" id="dropzone">
+        <input
+          type="file"
+          id="inputDocx"
+          accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          hidden
+        />
+        <span id="labelDrop">Arrastra un .docx aquí o haz clic para elegirlo</span>
+      </label>
+
+      <div class="controles">
+        <button id="btnConvertir" disabled>Convertir a PDF</button>
+      </div>
+
+      <div class="estado" id="estado"></div>
+      <progress id="progreso" max="100" value="0" hidden></progress>
+
+      <a id="descarga" class="descarga" hidden download>⬇️ Descargar PDF</a>
+    </section>
+  </main>
+
+  <!-- Librerías por CDN: no requieren instalación -->
+  <!-- Mammoth: convierte .docx a HTML -->
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <!-- html2pdf: convierte el HTML resultante a PDF -->
+  <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js"></script>
+  <script src="docx2pdf.js" type="module"></script>
+</body>
+</html>
