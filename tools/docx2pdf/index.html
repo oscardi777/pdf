@@ -5,6 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Word (.docx) a PDF · Utilidades PDF</title>
   <link rel="stylesheet" href="../../styles.css" />
+  <style>
+    /* Vista previa del documento renderizado con su formato real. */
+    .previa {
+      margin-top: 1.25rem;
+      max-height: 480px;
+      overflow: auto;
+      border: 1px solid var(--borde);
+      border-radius: 12px;
+      background: #525659; /* gris tipo visor PDF, resalta las páginas blancas */
+      padding: 1rem;
+    }
+    .previa:empty { display: none; }
+    /* docx-preview añade su propio estilo; solo centramos las páginas. */
+    .previa .docx-wrapper {
+      background: transparent !important;
+      padding: 0 !important;
+    }
+  </style>
 </head>
 <body>
   <main class="contenedor">
@@ -37,28 +55,19 @@
       <progress id="progreso" max="100" value="0" hidden></progress>
 
       <a id="descarga" class="descarga" hidden download>⬇️ Descargar PDF</a>
+
+      <!-- Aquí docx-preview dibuja el documento con su formato real. -->
+      <div class="previa" id="previa"></div>
     </section>
   </main>
 
-  <!--
-    Contenedor donde docx-preview renderiza el documento con su formato real
-    (fuente, tamaños, márgenes, tamaño de imágenes). Se mantiene fuera de la
-    vista pero renderizado, porque html2pdf necesita medir el contenido.
-  -->
-  <div
-    id="render"
-    style="position: absolute; left: -10000px; top: 0; background: #ffffff;"
-  ></div>
-
-  <!-- Librerías por CDN: no requieren instalación -->
-  <!-- JSZip: dependencia de docx-preview para leer el .docx (es un zip) -->
+  <!-- Librerías por CDN (sin instalación). El orden importa:
+       jszip -> docx-preview (depende de jszip), y aparte html2canvas y jsPDF. -->
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-  <!-- docx-preview: renderiza el .docx a HTML conservando el formato -->
   <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.4.1/dist/docx-preview.min.js"></script>
-  <!-- html2canvas: rasteriza cada página renderizada -->
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <!-- jsPDF: compone el PDF final con el tamaño físico real de las páginas -->
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-  <script src="docx2pdf.js"></script>
+  <!-- ?v=3 fuerza al navegador a no usar una versión cacheada antigua. -->
+  <script src="docx2pdf.js?v=3"></script>
 </body>
 </html>
